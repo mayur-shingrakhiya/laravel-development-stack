@@ -1,0 +1,74 @@
+services:
+  # --------------------------
+  # PHP / Laravel App
+  # --------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel-dockerized-app
+    restart: unless-stopped
+    working_dir: /var/www
+    user: '0:0' # Run as root to avoid permission issues
+    environment:
+      - COMPOSER_ALLOW_SUPERUSER=1
+    ports:
+      - '5173:5173'
+    volumes:
+      - .:/var/www
+      - vendor:/var/www/vendor
+      - node_modules:/var/www/node_modules
+    networks:
+      - laravel
+
+  # --------------------------
+  # Nginx
+  # --------------------------
+  nginx:
+    image: nginx:alpine
+    container_name: laravel-dockerized-nginx
+    restart: unless-stopped
+    ports:
+      - '8000:80'
+    volumes:
+      - .:/var/www
+      - ./docker/nginx:/etc/nginx/conf.d
+    networks:
+      - laravel
+    depends_on:
+      - app
+
+  # --------------------------
+  # MySQL
+  # --------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: laravel-dockerized-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: laravel_dockerized
+      MYSQL_USER: laravel
+      MYSQL_PASSWORD: ''
+      MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+      MYSQL_ROOT_PASSWORD: ''
+    ports:
+      - '3306:3306'
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - laravel
+
+# --------------------------
+# Networks
+# --------------------------
+networks:
+  laravel:
+    driver: bridge
+
+# --------------------------
+# Volumes
+# --------------------------
+volumes:
+  mysql_data:
+  vendor:
+  node_modules:
